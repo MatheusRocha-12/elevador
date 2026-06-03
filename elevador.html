@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador - Elevador Inteligente</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #1e1e2f;
+            color: #fff;
+            margin: 0;
+            flex-direction: column;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            background: #2a2a40;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        /* Estrutura do Prédio e Fosso */
+        #predio {
+            position: relative;
+            width: 150px;
+            height: 500px;
+            background-color: #444;
+            border: 4px solid #888;
+            border-bottom: 8px solid #222;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .andar-marca {
+            position: absolute;
+            width: 100%;
+            height: 100px;
+            border-bottom: 1px dashed #666;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.3);
+            font-weight: bold;
+            font-size: 24px;
+            z-index: 1;
+        }
+
+        /* Posicionamento das marcações de andar */
+        #andar-4 { bottom: 400px; }
+        #andar-3 { bottom: 300px; }
+        #andar-2 { bottom: 200px; }
+        #andar-1 { bottom: 100px; }
+        #andar-0 { bottom: 0px; }
+
+        /* O Elevador */
+        #elevador {
+            position: absolute;
+            left: 25px;
+            bottom: 0px; /* Posição inicial: Térreo (Andar 0) */
+            width: 100px;
+            height: 90px;
+            background-color: #fca311;
+            border-radius: 5px;
+            z-index: 2;
+            /* A mágica do movimento visual acontece aqui no CSS transition */
+            transition: bottom 0.5s linear, background-color 0.3s; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Representação das Portas */
+        #elevador::before, #elevador::after {
+            content: '';
+            position: absolute;
+            width: 48%;
+            height: 100%;
+            background-color: #e5e5e5;
+            transition: width 0.5s ease-in-out;
+        }
+        #elevador::before { left: 0; }
+        #elevador::after { right: 0; }
+
+        /* Classe ativada via JS para abrir a porta */
+        #elevador.porta-aberta::before, #elevador.porta-aberta::after {
+            width: 10%; /* Portas se encolhem para os lados */
+        }
+
+        .painel {
+            max-width: 300px;
+        }
+
+        button {
+            background-color: #fca311;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-top: 20px;
+            width: 100%;
+        }
+        button:hover { background-color: #ffb703; }
+        button:disabled { background-color: #555; cursor: not-allowed; }
+
+        #log {
+            margin-top: 20px;
+            background: #151522;
+            padding: 10px;
+            height: 350px;
+            overflow-y: auto;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 14px;
+            color: #00ff00;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="predio">
+            <div class="andar-marca" id="andar-4">4</div>
+            <div class="andar-marca" id="andar-3">3</div>
+            <div class="andar-marca" id="andar-2">2</div>
+            <div class="andar-marca" id="andar-1">1</div>
+            <div class="andar-marca" id="andar-0">0</div>
+            <div id="elevador"></div>
+        </div>
+
+        <div class="painel">
+            <h2>Elevador ETEC</h2>
+            <p>Estratégia: <strong>Mais Próximo (Menor Deslocamento)</strong></p>
+            <button id="btnIniciar" onclick="iniciarSimulacao()">Iniciar Simulação</button>
+            <div id="log">Aguardando início...<br></div>
+        </div>
+    </div>
+
+    <script>
+        // Função auxiliar para criar pausas (delays) na execução usando Promises
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        function escreverLog(mensagem) {
+            const logDiv = document.getElementById('log');
+            logDiv.innerHTML += `> ${mensagem}<br>`;
+            logDiv.scrollTop = logDiv.scrollHeight; // Rola para o final
+        }
+
+        // Funções de Animação do Elevador
+        async function moverParaAndar(andarDestino, distancia) {
+            const elevador = document.getElementById('elevador');
+            // Calcula o tempo de transição dinamicamente baseado na distância
+            // Visualmente: 1 segundo por andar para a demonstração
+            const tempoVisual = distancia * 1; 
+            
+            elevador.style.transition = `bottom ${tempoVisual}s linear`;
+            elevador.style.bottom = `${andarDestino * 100}px`; // Cada andar tem 100px de altura visual
+            
+            escreverLog(`Subindo/Descendo...`);
+            await sleep(tempoVisual * 1000); // Aguarda a animação CSS terminar
+        }
+
+        async function operarPortas() {
+            const elevador = document.getElementById('elevador');
+            escreverLog(`[Portas Abrindo]`);
+            elevador.classList.add('porta-aberta');
+            await sleep(1000); // Tempo de embarque/desembarque
+            
+            escreverLog(`[Portas Fechando]`);
+            elevador.classList.remove('porta-aberta');
+            await sleep(800);
+        }
+
+        // Lógica Principal (Mesma base matemática da explicação anterior)
+        async function iniciarSimulacao() {
+            document.getElementById('btnIniciar').disabled = true;
+            document.getElementById('log').innerHTML = "Iniciando rota otimizada...<br>";
+
+            const chamadasPendentes = [
+                { origem: 0, destino: 4 },
+                { origem: 2, destino: 1 },
+                { origem: 3, destino: 0 },
+                { origem: 4, destino: 2 }
+            ];
+
+            let andarAtual = 0;
+
+            while (chamadasPendentes.length > 0) {
+                // 1. Encontrar o mais próximo
+                let indexMaisProximo = 0;
+                let menorDistancia = Math.abs(chamadasPendentes[0].origem - andarAtual);
+
+                for (let i = 1; i < chamadasPendentes.length; i++) {
+                    let distancia = Math.abs(chamadasPendentes[i].origem - andarAtual);
+                    if (distancia < menorDistancia) {
+                        menorDistancia = distancia;
+                        indexMaisProximo = i;
+                    }
+                }
+
+                let chamada = chamadasPendentes.splice(indexMaisProximo, 1)[0];
+                escreverLog(`--- Atendendo Chamada: (${chamada.origem} -> ${chamada.destino}) ---`);
+
+                // 2. Ir até a origem da pessoa
+                let distAteOrigem = Math.abs(chamada.origem - andarAtual);
+                if (distAteOrigem > 0) {
+                    escreverLog(`Indo buscar no andar ${chamada.origem}...`);
+                    await moverParaAndar(chamada.origem, distAteOrigem);
+                } else {
+                    escreverLog(`Já está no andar ${chamada.origem}.`);
+                }
+                
+                // Embarque
+                await operarPortas();
+
+                // 3. Ir até o destino da pessoa
+                let distAteDestino = Math.abs(chamada.destino - chamada.origem);
+                escreverLog(`Levando passageiro para o andar ${chamada.destino}...`);
+                await moverParaAndar(chamada.destino, distAteDestino);
+                
+                // Desembarque
+                await operarPortas();
+
+                andarAtual = chamada.destino;
+                escreverLog(`Viagem concluída.`);
+            }
+
+            escreverLog(`==========================`);
+            escreverLog(`SIMULAÇÃO FINALIZADA!`);
+            document.getElementById('btnIniciar').disabled = false;
+        }
+    </script>
+</body>
+</html>
